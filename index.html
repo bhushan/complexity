@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time & Space Complexity</title>
+
+    <!-- Fonts: Clash Display + Satoshi from Fontshare -->
+    <link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+    <!-- JetBrains Mono for code blocks -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <style>
+        /* ===========================================
+           CSS CUSTOM PROPERTIES (NEON CYBER THEME)
+           Change these to change the whole look
+           =========================================== */
+        :root {
+            /* Colors */
+            --bg-primary: #0a0f1c;
+            --bg-secondary: #0d1326;
+            --bg-card: rgba(15, 22, 42, 0.85);
+            --text-primary: #e8edf5;
+            --text-secondary: rgba(255, 255, 255, 0.5);
+            --accent-cyan: #00ffcc;
+            --accent-magenta: #ff00aa;
+            --accent-blue: #4361ee;
+            --accent-yellow: #ffcc00;
+            --glow-cyan: rgba(0, 255, 204, 0.3);
+            --glow-magenta: rgba(255, 0, 170, 0.3);
+
+            /* Typography — all clamp() */
+            --font-display: 'Clash Display', sans-serif;
+            --font-body: 'Satoshi', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --title-size: clamp(2rem, 6vw, 4.5rem);
+            --h2-size: clamp(1.5rem, 4vw, 3rem);
+            --h3-size: clamp(1.1rem, 2.5vw, 1.6rem);
+            --body-size: clamp(0.75rem, 1.4vw, 1.05rem);
+            --small-size: clamp(0.65rem, 1vw, 0.85rem);
+            --code-size: clamp(0.65rem, 1.1vw, 0.9rem);
+
+            /* Spacing */
+            --slide-padding: clamp(1.5rem, 5vw, 5rem);
+            --content-gap: clamp(0.8rem, 2vw, 2rem);
+            --element-gap: clamp(0.3rem, 1vw, 1rem);
+
+            /* Animation */
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --duration-normal: 0.6s;
+        }
+
+        /* ===========================================
+           BASE STYLES
+           =========================================== */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ===========================================
+           VIEWPORT FITTING: MANDATORY BASE STYLES
+           =========================================== */
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        html {
+            scroll-snap-type: y mandatory;
+            scroll-behavior: smooth;
+        }
+
+        .slide {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            scroll-snap-align: start;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .slide-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            max-height: 100%;
+            overflow: hidden;
+            padding: var(--slide-padding);
+        }
+
+        .card, .container, .content-box {
+            max-width: min(90vw, 1000px);
+            max-height: min(80vh, 700px);
+        }
+
+        .feature-list, .bullet-list {
+            gap: clamp(0.4rem, 1vh, 1rem);
+        }
+
+        .feature-list li, .bullet-list li {
+            font-size: var(--body-size);
+            line-height: 1.4;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+            gap: clamp(0.5rem, 1.5vw, 1rem);
+        }
+
+        img, .image-container {
+            max-width: 100%;
+            max-height: min(50vh, 400px);
+            object-fit: contain;
+        }
+
+        /* Short viewports */
+        @media (max-height: 700px) {
+            :root {
+                --slide-padding: clamp(0.75rem, 3vw, 2rem);
+                --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+                --title-size: clamp(1.25rem, 4.5vw, 2.5rem);
+                --h2-size: clamp(1rem, 3vw, 1.75rem);
+            }
+        }
+
+        @media (max-height: 600px) {
+            :root {
+                --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+                --content-gap: clamp(0.3rem, 1vw, 0.75rem);
+                --title-size: clamp(1.1rem, 4vw, 2rem);
+                --body-size: clamp(0.7rem, 1.2vw, 0.95rem);
+            }
+            .nav-dots, .keyboard-hint, .decorative {
+                display: none;
+            }
+        }
+
+        @media (max-height: 500px) {
+            :root {
+                --slide-padding: clamp(0.4rem, 2vw, 1rem);
+                --title-size: clamp(1rem, 3.5vw, 1.5rem);
+                --h2-size: clamp(0.9rem, 2.5vw, 1.25rem);
+                --body-size: clamp(0.65rem, 1vw, 0.85rem);
+            }
+        }
+
+        @media (max-width: 600px) {
+            :root {
+                --title-size: clamp(1.25rem, 7vw, 2.5rem);
+            }
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.2s !important;
+            }
+            html {
+                scroll-behavior: auto;
+            }
+        }
+
+        /* ===========================================
+           GLOBAL SLIDE STYLES
+           =========================================== */
+        body {
+            background: var(--bg-primary);
+            font-family: var(--font-body);
+            color: var(--text-primary);
+        }
+
+        /* Grid background on every slide */
+        .slide::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0,255,204,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,204,0.04) 1px, transparent 1px);
+            background-size: 60px 60px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .slide-content {
+            z-index: 1;
+        }
+
+        /* ===========================================
+           REVEAL ANIMATIONS
+           =========================================== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity var(--duration-normal) var(--ease-out-expo),
+                        transform var(--duration-normal) var(--ease-out-expo);
+        }
+
+        .slide.visible .reveal {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .reveal-delay-1 { transition-delay: 0.1s; }
+        .reveal-delay-2 { transition-delay: 0.2s; }
+        .reveal-delay-3 { transition-delay: 0.3s; }
+        .reveal-delay-4 { transition-delay: 0.4s; }
+        .reveal-delay-5 { transition-delay: 0.5s; }
+        .reveal-delay-6 { transition-delay: 0.6s; }
+
+        /* Scale in variant */
+        .reveal-scale {
+            opacity: 0;
+            transform: scale(0.85);
+            transition: opacity 0.8s var(--ease-out-expo),
+                        transform 0.8s var(--ease-out-expo);
+        }
+        .slide.visible .reveal-scale {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Blur in variant */
+        .reveal-blur {
+            opacity: 0;
+            filter: blur(12px);
+            transition: opacity 0.8s var(--ease-out-expo),
+                        filter 0.8s var(--ease-out-expo);
+        }
+        .slide.visible .reveal-blur {
+            opacity: 1;
+            filter: blur(0);
+        }
+
+        /* ===========================================
+           TYPOGRAPHY
+           =========================================== */
+        h1, h2, h3 {
+            font-family: var(--font-display);
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        h1 { font-size: var(--title-size); }
+        h2 { font-size: var(--h2-size); }
+        h3 { font-size: var(--h3-size); }
+        p, li { font-size: var(--body-size); line-height: 1.6; }
+
+        .gradient-text {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-magenta));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .cyan { color: var(--accent-cyan); }
+        .magenta { color: var(--accent-magenta); }
+        .yellow { color: var(--accent-yellow); }
+
+        code, .code {
+            font-family: var(--font-mono);
+            font-size: var(--code-size);
+        }
+
+        /* ===========================================
+           PROGRESS BAR
+           =========================================== */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-magenta));
+            z-index: 1000;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px var(--glow-cyan);
+        }
+
+        /* ===========================================
+           NAVIGATION DOTS
+           =========================================== */
+        .nav-dots {
+            position: fixed;
+            right: clamp(0.8rem, 2vw, 1.5rem);
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 1000;
+        }
+
+        .nav-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.15);
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            padding: 0;
+        }
+
+        .nav-dot:hover {
+            background: rgba(0, 255, 204, 0.5);
+            transform: scale(1.3);
+        }
+
+        .nav-dot.active {
+            background: var(--accent-cyan);
+            box-shadow: 0 0 8px var(--glow-cyan);
+            transform: scale(1.2);
+        }
+
+        /* ===========================================
+           KEYBOARD HINT
+           =========================================== */
+        .keyboard-hint {
+            position: fixed;
+            bottom: clamp(1rem, 3vh, 2rem);
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: var(--small-size);
+            color: var(--text-secondary);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: hintFade 3s ease-in-out forwards;
+            animation-delay: 2s;
+            opacity: 0;
+        }
+
+        @keyframes hintFade {
+            0% { opacity: 0; }
+            20% { opacity: 1; }
+            80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        .key-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            font-size: 10px;
+        }
+
+        /* ===========================================
+           GLOW ORBS (decorative background)
+           =========================================== */
+        .glow-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ===========================================
+           SLIDE 1: TITLE
+           =========================================== */
+        .title-slide {
+            align-items: center;
+            justify-content: center;
+        }
+
+        .title-slide .slide-content {
+            align-items: center;
+            text-align: center;
+        }
+
+        .title-badge {
+            display: inline-block;
+            padding: clamp(0.3rem, 0.8vw, 0.5rem) clamp(1rem, 2.5vw, 1.8rem);
+            border: 1px solid var(--accent-cyan);
+            border-radius: 100px;
+            color: var(--accent-cyan);
+            font-size: var(--small-size);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: clamp(1rem, 3vh, 2rem);
+            animation: badgeGlow 2.5s ease-in-out infinite;
+        }
+
+        @keyframes badgeGlow {
+            0%, 100% { box-shadow: 0 0 5px rgba(0,255,204,0.2); }
+            50% { box-shadow: 0 0 20px rgba(0,255,204,0.5), 0 0 40px rgba(0,255,204,0.15); }
+        }
+
+        .title-slide h1 {
+            margin-bottom: clamp(0.5rem, 2vh, 1.5rem);
+        }
+
+        .title-subtitle {
+            color: var(--text-secondary);
+            letter-spacing: 1px;
+        }
+
+        /* Particles for title slide */
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: var(--accent-cyan);
+            border-radius: 50%;
+            box-shadow: 0 0 6px var(--accent-cyan);
+            animation: particleFloat 7s ease-in-out infinite;
+        }
+
+        @keyframes particleFloat {
+            0%, 100% { transform: translateY(0) scale(1); opacity: 0.4; }
+            50% { transform: translateY(-40px) scale(1.8); opacity: 1; }
+        }
+
+        .particle:nth-child(1) { top: 15%; left: 10%; animation-delay: 0s; }
+        .particle:nth-child(2) { top: 70%; left: 85%; animation-delay: 1.2s; }
+        .particle:nth-child(3) { top: 80%; left: 25%; animation-delay: 2.8s; }
+        .particle:nth-child(4) { top: 25%; left: 75%; animation-delay: 0.6s; }
+        .particle:nth-child(5) { top: 55%; left: 50%; animation-delay: 4s; }
+        .particle:nth-child(6) { top: 40%; left: 15%; animation-delay: 1.8s; }
+        .particle:nth-child(7) { top: 65%; left: 60%; animation-delay: 3.5s; }
+
+        /* Scan line overlay */
+        .scanlines::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0,255,204,0.012) 2px,
+                rgba(0,255,204,0.012) 4px
+            );
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* ===========================================
+           SLIDE 2+: CONTENT SLIDES
+           =========================================== */
+        .slide-label {
+            font-family: var(--font-mono);
+            font-size: var(--small-size);
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: clamp(0.5rem, 1.5vh, 1rem);
+        }
+
+        .slide h2 {
+            margin-bottom: clamp(0.8rem, 2vh, 1.5rem);
+        }
+
+        /* Neon-bordered card */
+        .neon-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(0, 255, 204, 0.15);
+            border-radius: clamp(8px, 1.5vw, 16px);
+            padding: clamp(1rem, 2.5vw, 2rem);
+            backdrop-filter: blur(10px);
+            position: relative;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .neon-card:hover {
+            border-color: rgba(0, 255, 204, 0.4);
+            box-shadow: 0 0 20px rgba(0, 255, 204, 0.08);
+        }
+
+        .neon-card h3 {
+            margin-bottom: clamp(0.3rem, 1vh, 0.6rem);
+        }
+
+        .neon-card p {
+            color: var(--text-secondary);
+            font-size: var(--small-size);
+        }
+
+        /* ===========================================
+           CODE BLOCKS
+           =========================================== */
+        .code-block {
+            background: rgba(10, 15, 28, 0.9);
+            border: 1px solid rgba(0, 255, 204, 0.12);
+            border-radius: clamp(6px, 1vw, 12px);
+            padding: clamp(0.8rem, 2vw, 1.5rem);
+            font-family: var(--font-mono);
+            font-size: var(--code-size);
+            line-height: 1.7;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .code-block::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background: linear-gradient(to bottom, var(--accent-cyan), var(--accent-magenta));
+        }
+
+        .code-block .keyword { color: var(--accent-magenta); }
+        .code-block .function { color: var(--accent-cyan); }
+        .code-block .comment { color: rgba(255,255,255,0.3); font-style: italic; }
+        .code-block .string { color: var(--accent-yellow); }
+        .code-block .number { color: #ff6b6b; }
+
+        /* ===========================================
+           COMPLEXITY CHART (CSS-only bar chart)
+           =========================================== */
+        .complexity-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: clamp(4px, 0.8vw, 10px);
+            height: clamp(100px, 25vh, 220px);
+            padding-top: clamp(0.5rem, 1vh, 1rem);
+        }
+
+        .bar-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .bar {
+            width: 100%;
+            max-width: 60px;
+            border-radius: clamp(3px, 0.5vw, 6px) clamp(3px, 0.5vw, 6px) 0 0;
+            transition: height 1s var(--ease-out-expo);
+            position: relative;
+        }
+
+        .bar-label {
+            font-family: var(--font-mono);
+            font-size: clamp(0.5rem, 0.9vw, 0.7rem);
+            color: var(--text-secondary);
+            margin-top: clamp(4px, 0.5vh, 8px);
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        /* ===========================================
+           COMPARISON TABLE
+           =========================================== */
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: clamp(0.8rem, 2vw, 1.5rem);
+        }
+
+        @media (max-width: 600px) {
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ===========================================
+           ICON INDICATORS
+           =========================================== */
+        .speed-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-family: var(--font-mono);
+            font-size: var(--small-size);
+            padding: 3px 10px;
+            border-radius: 100px;
+        }
+
+        .speed-fast {
+            background: rgba(0, 255, 204, 0.12);
+            color: var(--accent-cyan);
+            border: 1px solid rgba(0, 255, 204, 0.25);
+        }
+
+        .speed-medium {
+            background: rgba(255, 204, 0, 0.12);
+            color: var(--accent-yellow);
+            border: 1px solid rgba(255, 204, 0, 0.25);
+        }
+
+        .speed-slow {
+            background: rgba(255, 0, 170, 0.12);
+            color: var(--accent-magenta);
+            border: 1px solid rgba(255, 0, 170, 0.25);
+        }
+
+        /* ===========================================
+           BULLET LIST STYLING
+           =========================================== */
+        .cyber-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: clamp(0.4rem, 1vh, 0.8rem);
+        }
+
+        .cyber-list li {
+            font-size: var(--body-size);
+            padding-left: clamp(1rem, 2vw, 1.5rem);
+            position: relative;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .cyber-list li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: clamp(6px, 0.8vh, 10px);
+            width: 6px;
+            height: 6px;
+            background: var(--accent-cyan);
+            border-radius: 50%;
+            box-shadow: 0 0 6px var(--glow-cyan);
+        }
+
+        .cyber-list li strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* ===========================================
+           CHEAT SHEET TABLE
+           =========================================== */
+        .cheat-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: var(--small-size);
+        }
+
+        .cheat-table th {
+            font-family: var(--font-mono);
+            font-size: clamp(0.55rem, 0.9vw, 0.75rem);
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            padding: clamp(0.3rem, 0.8vh, 0.6rem) clamp(0.5rem, 1vw, 1rem);
+            text-align: left;
+            border-bottom: 1px solid rgba(0, 255, 204, 0.2);
+        }
+
+        .cheat-table td {
+            padding: clamp(0.3rem, 0.7vh, 0.5rem) clamp(0.5rem, 1vw, 1rem);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: var(--small-size);
+        }
+
+        .cheat-table tr:hover td {
+            background: rgba(0, 255, 204, 0.03);
+        }
+
+        .cheat-table .mono {
+            font-family: var(--font-mono);
+            color: var(--accent-cyan);
+        }
+
+        /* ===========================================
+           TRADEOFF VISUAL
+           =========================================== */
+        .tradeoff-scale {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(1rem, 3vw, 3rem);
+            margin: clamp(1rem, 3vh, 2rem) 0;
+        }
+
+        .tradeoff-side {
+            text-align: center;
+            flex: 1;
+            max-width: 250px;
+        }
+
+        .tradeoff-icon {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            margin-bottom: clamp(0.3rem, 1vh, 0.8rem);
+        }
+
+        .tradeoff-arrow {
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            color: var(--text-secondary);
+            animation: arrowPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes arrowPulse {
+            0%, 100% { opacity: 0.3; transform: scaleX(1); }
+            50% { opacity: 1; transform: scaleX(1.1); }
+        }
+
+        /* ===========================================
+           FINAL SLIDE
+           =========================================== */
+        .final-slide .slide-content {
+            align-items: center;
+            text-align: center;
+        }
+
+        .final-tagline {
+            font-family: var(--font-mono);
+            font-size: var(--small-size);
+            color: var(--accent-cyan);
+            letter-spacing: 2px;
+            margin-top: clamp(0.5rem, 2vh, 1.5rem);
+        }
+
+        .blink-cursor::after {
+            content: '|';
+            animation: blink 1s step-end infinite;
+            color: var(--accent-cyan);
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Progress Bar -->
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- Navigation Dots -->
+    <nav class="nav-dots" id="navDots" aria-label="Slide navigation"></nav>
+
+    <!-- Keyboard Hint -->
+    <div class="keyboard-hint decorative">
+        <span class="key-icon">&#8592;</span>
+        <span class="key-icon">&#8594;</span>
+        <span>Navigate with arrow keys</span>
+    </div>
+
+    <!-- ============================================
+         SLIDE 1: TITLE
+         ============================================ -->
+    <section class="slide title-slide scanlines" aria-label="Title slide">
+        <!-- Decorative particles -->
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+
+        <!-- Glow orbs -->
+        <div class="glow-orb" style="width:350px;height:350px;background:var(--glow-cyan);top:-10%;right:-5%;opacity:0.25;"></div>
+        <div class="glow-orb" style="width:250px;height:250px;background:var(--glow-magenta);bottom:-8%;left:10%;opacity:0.2;"></div>
+
+        <div class="slide-content">
+            <div class="title-badge reveal">Algorithm Analysis</div>
+            <h1 class="reveal reveal-delay-1">Time & Space<br><span class="gradient-text">Complexity</span></h1>
+            <p class="title-subtitle reveal reveal-delay-2">How fast does it run? How much memory does it need?</p>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 2: WHY COMPLEXITY MATTERS
+         ============================================ -->
+    <section class="slide scanlines" aria-label="Why complexity matters">
+        <div class="glow-orb" style="width:300px;height:300px;background:var(--glow-cyan);top:10%;left:-8%;opacity:0.15;"></div>
+        <div class="slide-content">
+            <span class="slide-label reveal">01 &mdash; The Why</span>
+            <h2 class="reveal reveal-delay-1">Why Does <span class="cyan">Complexity</span> Matter?</h2>
+            <ul class="cyber-list reveal reveal-delay-2" style="margin-top:var(--content-gap);">
+                <li><strong>Not all solutions are equal</strong> &mdash; a working algorithm can still be too slow</li>
+                <li><strong>Scale breaks naive code</strong> &mdash; what works for 100 items may crash with 1,000,000</li>
+                <li><strong>Interviews & systems design</strong> &mdash; complexity analysis is the universal language of performance</li>
+                <li><strong>Resource costs</strong> &mdash; slower algorithms burn more CPU, memory, and money</li>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 3: BIG O NOTATION
+         ============================================ -->
+    <section class="slide scanlines" aria-label="Big O Notation">
+        <div class="glow-orb" style="width:280px;height:280px;background:var(--glow-magenta);bottom:5%;right:-5%;opacity:0.15;"></div>
+        <div class="slide-content">
+            <span class="slide-label reveal">02 &mdash; The Language</span>
+            <h2 class="reveal reveal-delay-1">Big O <span class="gradient-text">Notation</span></h2>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--content-gap);margin-top:var(--content-gap);">
+                <div class="neon-card reveal reveal-delay-2">
+                    <h3 class="cyan">What It Describes</h3>
+                    <p>The <strong>upper bound</strong> of growth rate as input size <em>n</em> approaches infinity. We drop constants and lower-order terms.</p>
+                </div>
+                <div class="neon-card reveal reveal-delay-3">
+                    <h3 class="magenta">How To Read It</h3>
+                    <div class="code-block" style="margin-top:clamp(0.3rem,0.8vh,0.5rem);">
+                        <span class="function">O(n)</span> <span class="comment">// linear</span><br>
+                        <span class="function">O(n&sup2;)</span> <span class="comment">// quadratic</span><br>
+                        <span class="function">O(log n)</span> <span class="comment">// logarithmic</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 4: TIME COMPLEXITY VISUAL CHART
+         ============================================ -->
+    <section class="slide scanlines" aria-label="Time complexity chart">
+        <div class="glow-orb" style="width:320px;height:320px;background:var(--glow-cyan);top:-5%;right:20%;opacity:0.12;"></div>
+        <div class="slide-content">
+            <span class="slide-label reveal">03 &mdash; Time Complexity</span>
+            <h2 class="reveal reveal-delay-1">Growth Rates <span class="cyan">Compared</span></h2>
+            <p class="reveal reveal-delay-2" style="color:var(--text-secondary);margin-bottom:var(--element-gap);">Operations needed for n = 64 elements</p>
+            <div class="complexity-bars reveal reveal-delay-3" id="complexityChart">
+                <div class="bar-group">
+                    <div class="bar" style="height:3%;background:var(--accent-cyan);box-shadow:0 0 12px var(--glow-cyan);" data-height="3"></div>
+                    <span class="bar-label">O(1)<br><span style="color:var(--accent-cyan);">1</span></span>
+                </div>
+                <div class="bar-group">
+                    <div class="bar" style="height:8%;background:linear-gradient(to top,#00cc99,var(--accent-cyan));box-shadow:0 0 12px var(--glow-cyan);" data-height="8"></div>
+                    <span class="bar-label">O(log n)<br><span style="color:#00cc99;">6</span></span>
+                </div>
+                <div class="bar-group">
+                    <div class="bar" style="height:22%;background:linear-gradient(to top,var(--accent-yellow),#00cc99);" data-height="22"></div>
+                    <span class="bar-label">O(n)<br><span style="color:var(--accent-yellow);">64</span></span>
+                </div>
+                <div class="bar-group">
+                    <div class="bar" style="height:40%;background:linear-gradient(to top,#ff8800,var(--accent-yellow));" data-height="40"></div>
+                    <span class="bar-label">O(n log n)<br><span style="color:#ff8800;">384</span></span>
+                </div>
+                <div class="bar-group">
+                    <div class="bar" style="height:70%;background:linear-gradient(to top,var(--accent-magenta),#ff8800);" data-height="70"></div>
+                    <span class="bar-label">O(n&sup2;)<br><span style="color:var(--accent-magenta);">4,096</span></span>
+                </div>
+                <div class="bar-group">
+                    <div class="bar" style="height:100%;background:linear-gradient(to top,#ff0044,var(--accent-magenta));box-shadow:0 0 15px var(--glow-magenta);" data-height="100"></div>
+                    <span class="bar-label">O(2<sup>n</sup>)<br><span style="color:#ff0044;">&infin;</span></span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 5: FAST COMPLEXITIES — O(1) & O(log n)
+         ============================================ -->
+    <section class="slide scanlines" aria-label="O(1) and O(log n)">
+        <div class="glow-orb" style="width:260px;height:260px;background:var(--glow-cyan);bottom:10%;left:5%;opacity:0.15;"></div>
+        <div class="slide-content">
+            <span class="slide-label reveal">04 &mdash; The Fast Ones</span>
+            <h2 class="reveal reveal-delay-1"><span class="cyan">O(1)</span> &amp; <span class="cyan">O(log n)</span></h2>
+            <div class="comparison-grid" style="margin-top:var(--content-gap);">
+                <div class="neon-card reveal reveal-delay-2">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:clamp(0.3rem,0.8vh,0.5rem);">
+                        <h3>Constant &mdash; O(1)</h3>
+                        <span class="speed-indicator speed-fast">instant</span>
+                    </div>
+                    <div class="code-block">
+                        <span class="keyword">return</span> arr[<span class="number">0</span>];<br>
+                        <span class="comment">// Always one operation</span><br>
+                        <span class="comment">// Doesn't depend on n</span>
+                    </div>
+                    <p style="margin-top:clamp(0.3rem,0.6vh,0.5rem);">Hash table lookup, array access, push/pop on a stack</p>
+                </div>
+                <div class="neon-card reveal reveal-delay-3">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:clamp(0.3rem,0.8vh,0.5rem);">
+                        <h3>Logarithmic &mdash; O(log n)</h3>
+                        <span class="speed-indicator speed-fast">fast</span>
+                    </div>
+                    <div class="code-block">
+                        <span class="keyword">while</span> (lo &lt;= hi) {<br>
+                        &nbsp;&nbsp;mid = (lo + hi) / <span class="number">2</span>;<br>
+                        &nbsp;&nbsp;<span class="comment">// Halves search space</span><br>
+                        }
+                    </div>
+                    <p style="margin-top:clamp(0.3rem,0.6vh,0.5rem);">Binary search, balanced BST operations</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 6: MEDIUM COMPLEXITIES — O(n) & O(n log n)
+         ============================================ -->
+    <section class="slide scanlines" aria-label="O(n) and O(n log n)">
+        <div class="glow-orb" style="width:280px;height:280px;background:rgba(255,204,0,0.15);top:5%;right:-5%;opacity:0.2;"></div>
+        <div class="slide-content">
+            <span class="slide-label reveal">05 &mdash; The Efficient Middle</span>
+            <h2 class="reveal reveal-delay-1"><span class="yellow">O(n)</span> &amp; <span class="yellow">O(n log n)</span></h2>
+            <div class="comparison-grid" style="margin-top:var(--content-gap);">
+                <div class="neon-card reveal reveal-delay-2">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:clamp(0.3rem,0.8vh,0.5rem);">
+                        <h3>Linear &mdash; O(n)</h3>
+                        <span class="speed-indicator speed-medium">fair</span>
+                    </div>
+                    <div class="code-block">
+                        <span class="keyword">for</span> (<span class="keyword">let</span> i = <span class="number">0</span>; i &lt; n; i++)<br>
+                        &nbsp;&nbsp;<span class="function">process</span>(arr[i]);<br>
+                        <span class="comment">// Touch each element once</span>
+                    </div>
+                    <p style="margin-top:clamp(0.3rem,0.6vh,0.5rem);">Linear search, single-pass algorithms</p>
+                </div>
+                <div class="neon-card reveal reveal-delay-3">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:clamp(0.3rem,0.8vh,0.5rem);">
+                        <h3>Linearithmic &mdash; O(n log n)</h3>
+                        <span class="speed-indicator speed-medium">good</span>
+                    </div>
+                    <div class="code-block">
+                        <span class="function">mergeSort</span>(arr);<br>
+                        <span class="comment">// Divide &amp; conquer:</span><br>
+                        <span class="comment">// log n splits, n work each</span>
+                    </div>
+                    <p style="margin-top:clamp(0.3rem,0.6vh,0.5rem);">Merge sort, heap sort, many divide-and-conquer algorithms</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 7: SLOW COMPLEXITIES — O(n²) & O(2ⁿ)
+         ============================================ -->
+    <section class="slide scanlines" aria-label="O(n squared) and O(2^n)">
+        <div class="glow-orb" style="width:300px;height:300px;background:var(--glow-magenta);top:15%;left:-8%;opacity:0.15;"></div>
+        <div class="slide-content">
+            <span class="slide-label reveal">06 &mdash; The Dangerous Ones</span>
+            <h2 class="reveal reveal-delay-1"><span class="magenta">O(n&sup2;)</span> &amp; <span class="magenta">O(2<sup>n</sup>)</span></h2>
+            <div class="comparison-grid" style="margin-top:var(--content-gap);">
+                <div class="neon-card reveal reveal-delay-2">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:clamp(0.3rem,0.8vh,0.5rem);">
+                        <h3>Quadratic &mdash; O(n&sup2;)</h3>
+                        <span class="speed-indicator speed-slow">slow</span>
+                    </div>
+                    <div class="code-block">
+                        <span class="keyword">for</span> (i = <span class="number">0</span>; i &lt; n; i++)<br>
+                        &nbsp;&nbsp;<span class="keyword">for</span> (j = <span class="number">0</span>; j &lt; n; j++)<br>
+                        &nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">// n &times; n = n&sup2; ops</span>
+                    </div>
+                    <p style="margin-top:clamp(0.3rem,0.6vh,0.5rem);">Bubble sort, selection sort, nested iterations</p>
+                </div>
+                <div class="neon-card reveal reveal-delay-3">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:clamp(0.3rem,0.8vh,0.5rem);">
+                        <h3>Exponential &mdash; O(2<sup>n</sup>)</h3>
+                        <span class="speed-indicator speed-slow">danger</span>
+                    </div>
+                    <div class="code-block">
+                        <span class="keyword">function</span> <span class="function">fib</span>(n) {<br>
+                        &nbsp;&nbsp;<span class="keyword">return</span> <span class="function">fib</span>(n-<span class="number">1</span>) + <span class="function">fib</span>(n-<span class="number">2</span>);<br>
+                        &nbsp;&nbsp;<span class="comment">// Branches double each call</span><br>
+                        }
+                    </div>
+                    <p style="margin-top:clamp(0.3rem,0.6vh,0.5rem);">Naive recursion, brute-force subsets</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 8: SPACE COMPLEXITY
+         ============================================ -->
+    <section class="slide scanlines" aria-label="Space complexity">
+        <div class="glow-orb" style="width:300px;height:300px;background:var(--glow-cyan);bottom:-5%;right:15%;opacity:0.15;"></div>
+        <div class="slide-content">
+            <span class="slide-label reveal">07 &mdash; Space Complexity</span>
+            <h2 class="reveal reveal-delay-1">Memory <span class="gradient-text">Matters Too</span></h2>
+            <p class="reveal reveal-delay-2" style="color:var(--text-secondary);max-width:min(70vw,650px);margin-bottom:var(--content-gap);">
+                Space complexity measures the <strong style="color:var(--text-primary);">total extra memory</strong> an algorithm uses relative to input size &mdash; including auxiliary data structures, recursion stack frames, and temporary variables.
+            </p>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(0.5rem,1.5vw,1rem);">
+                <div class="neon-card reveal reveal-delay-3" style="text-align:center;">
+                    <h3 class="cyan" style="font-size:var(--h3-size);">O(1)</h3>
+                    <p>In-place swap<br>Two pointers</p>
+                </div>
+                <div class="neon-card reveal reveal-delay-4" style="text-align:center;">
+                    <h3 class="yellow" style="font-size:var(--h3-size);">O(n)</h3>
+                    <p>Hash map<br>Copied array</p>
+                </div>
+                <div class="neon-card reveal reveal-delay-5" style="text-align:center;">
+                    <h3 class="magenta" style="font-size:var(--h3-size);">O(n&sup2;)</h3>
+                    <p>2D matrix<br>Adjacency matrix</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 9: TIME vs SPACE TRADEOFF
+         ============================================ -->
+    <section class="slide scanlines" aria-label="Time vs space tradeoff">
+        <div class="glow-orb" style="width:250px;height:250px;background:var(--glow-cyan);top:10%;left:5%;opacity:0.12;"></div>
+        <div class="glow-orb" style="width:250px;height:250px;background:var(--glow-magenta);bottom:10%;right:5%;opacity:0.12;"></div>
+        <div class="slide-content" style="align-items:center;text-align:center;">
+            <span class="slide-label reveal">08 &mdash; The Tradeoff</span>
+            <h2 class="reveal reveal-delay-1">Time <span class="gradient-text">vs</span> Space</h2>
+            <div class="tradeoff-scale reveal reveal-delay-2">
+                <div class="tradeoff-side">
+                    <div class="tradeoff-icon">&#9201;</div>
+                    <h3 class="cyan">Faster Runtime</h3>
+                    <p style="color:var(--text-secondary);font-size:var(--small-size);">Cache results, use hash maps, precompute values</p>
+                </div>
+                <div class="tradeoff-arrow">&#8644;</div>
+                <div class="tradeoff-side">
+                    <div class="tradeoff-icon">&#128190;</div>
+                    <h3 class="magenta">Less Memory</h3>
+                    <p style="color:var(--text-secondary);font-size:var(--small-size);">Compute on the fly, use in-place algorithms, stream data</p>
+                </div>
+            </div>
+            <div class="neon-card reveal reveal-delay-3" style="max-width:min(80vw,600px);">
+                <p style="color:var(--text-secondary);"><strong style="color:var(--text-primary);">Example:</strong> Memoized Fibonacci uses <span class="cyan">O(n)</span> space to achieve <span class="cyan">O(n)</span> time, vs <span class="magenta">O(1)</span> space but <span class="magenta">O(2<sup>n</sup>)</span> time for naive recursion.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============================================
+         SLIDE 10: CHEAT SHEET & CLOSING
+         ============================================ -->
+    <section class="slide final-slide scanlines" aria-label="Cheat sheet">
+        <div class="glow-orb" style="width:350px;height:350px;background:var(--glow-cyan);top:-10%;left:30%;opacity:0.15;"></div>
+        <div class="glow-orb" style="width:200px;height:200px;background:var(--glow-magenta);bottom:-5%;right:20%;opacity:0.15;"></div>
+        <div class="slide-content" style="align-items:center;">
+            <span class="slide-label reveal">Cheat Sheet</span>
+            <h2 class="reveal reveal-delay-1" style="margin-bottom:var(--content-gap);">Quick <span class="gradient-text">Reference</span></h2>
+            <table class="cheat-table reveal reveal-delay-2" style="max-width:min(85vw,750px);">
+                <thead>
+                    <tr>
+                        <th>Complexity</th>
+                        <th>Name</th>
+                        <th>Example</th>
+                        <th>Verdict</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="mono">O(1)</td>
+                        <td>Constant</td>
+                        <td>Array index access</td>
+                        <td><span class="speed-indicator speed-fast">excellent</span></td>
+                    </tr>
+                    <tr>
+                        <td class="mono">O(log n)</td>
+                        <td>Logarithmic</td>
+                        <td>Binary search</td>
+                        <td><span class="speed-indicator speed-fast">great</span></td>
+                    </tr>
+                    <tr>
+                        <td class="mono">O(n)</td>
+                        <td>Linear</td>
+                        <td>Single loop</td>
+                        <td><span class="speed-indicator speed-medium">fair</span></td>
+                    </tr>
+                    <tr>
+                        <td class="mono">O(n log n)</td>
+                        <td>Linearithmic</td>
+                        <td>Merge sort</td>
+                        <td><span class="speed-indicator speed-medium">good</span></td>
+                    </tr>
+                    <tr>
+                        <td class="mono">O(n&sup2;)</td>
+                        <td>Quadratic</td>
+                        <td>Nested loops</td>
+                        <td><span class="speed-indicator speed-slow">avoid</span></td>
+                    </tr>
+                    <tr>
+                        <td class="mono">O(2<sup>n</sup>)</td>
+                        <td>Exponential</td>
+                        <td>Recursive subsets</td>
+                        <td><span class="speed-indicator speed-slow">danger</span></td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="final-tagline reveal reveal-delay-3 blink-cursor">always measure before you optimize</p>
+        </div>
+    </section>
+
+    <script>
+        /* ===========================================
+           SLIDE PRESENTATION CONTROLLER
+           Handles navigation, animations, and progress
+           =========================================== */
+        class SlidePresentation {
+            constructor() {
+                this.slides = document.querySelectorAll('.slide');
+                this.currentSlide = 0;
+                this.isScrolling = false;
+                this.scrollTimeout = null;
+
+                this.setupIntersectionObserver();
+                this.setupKeyboardNav();
+                this.setupTouchNav();
+                this.setupWheelNav();
+                this.setupProgressBar();
+                this.setupNavDots();
+
+                /* Mark first slide visible on load */
+                this.slides[0].classList.add('visible');
+            }
+
+            /* ----- Intersection Observer ----- */
+            setupIntersectionObserver() {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('visible');
+                            /* Update current slide index */
+                            const idx = Array.from(this.slides).indexOf(entry.target);
+                            if (idx !== -1) {
+                                this.currentSlide = idx;
+                                this.updateNavDots();
+                                this.updateProgressBar();
+                            }
+                        }
+                    });
+                }, {
+                    threshold: 0.5
+                });
+
+                this.slides.forEach(slide => observer.observe(slide));
+            }
+
+            /* ----- Keyboard Navigation ----- */
+            setupKeyboardNav() {
+                document.addEventListener('keydown', (e) => {
+                    switch (e.key) {
+                        case 'ArrowDown':
+                        case 'ArrowRight':
+                        case ' ':
+                        case 'PageDown':
+                            e.preventDefault();
+                            this.goToSlide(this.currentSlide + 1);
+                            break;
+                        case 'ArrowUp':
+                        case 'ArrowLeft':
+                        case 'PageUp':
+                            e.preventDefault();
+                            this.goToSlide(this.currentSlide - 1);
+                            break;
+                        case 'Home':
+                            e.preventDefault();
+                            this.goToSlide(0);
+                            break;
+                        case 'End':
+                            e.preventDefault();
+                            this.goToSlide(this.slides.length - 1);
+                            break;
+                    }
+                });
+            }
+
+            /* ----- Touch/Swipe Navigation ----- */
+            setupTouchNav() {
+                let startY = 0;
+                let startX = 0;
+
+                document.addEventListener('touchstart', (e) => {
+                    startY = e.touches[0].clientY;
+                    startX = e.touches[0].clientX;
+                }, { passive: true });
+
+                document.addEventListener('touchend', (e) => {
+                    const diffY = startY - e.changedTouches[0].clientY;
+                    const diffX = startX - e.changedTouches[0].clientX;
+
+                    /* Only respond to vertical swipes > 50px */
+                    if (Math.abs(diffY) > Math.abs(diffX) && Math.abs(diffY) > 50) {
+                        if (diffY > 0) {
+                            this.goToSlide(this.currentSlide + 1);
+                        } else {
+                            this.goToSlide(this.currentSlide - 1);
+                        }
+                    }
+                }, { passive: true });
+            }
+
+            /* ----- Mouse Wheel Navigation ----- */
+            setupWheelNav() {
+                document.addEventListener('wheel', (e) => {
+                    if (this.isScrolling) return;
+                    this.isScrolling = true;
+
+                    if (e.deltaY > 0) {
+                        this.goToSlide(this.currentSlide + 1);
+                    } else {
+                        this.goToSlide(this.currentSlide - 1);
+                    }
+
+                    clearTimeout(this.scrollTimeout);
+                    this.scrollTimeout = setTimeout(() => {
+                        this.isScrolling = false;
+                    }, 800);
+                }, { passive: true });
+            }
+
+            /* ----- Go to specific slide ----- */
+            goToSlide(index) {
+                if (index < 0 || index >= this.slides.length) return;
+                this.currentSlide = index;
+                this.slides[index].scrollIntoView({ behavior: 'smooth' });
+                this.updateNavDots();
+                this.updateProgressBar();
+            }
+
+            /* ----- Progress Bar ----- */
+            setupProgressBar() {
+                this.progressBar = document.getElementById('progressBar');
+                this.updateProgressBar();
+            }
+
+            updateProgressBar() {
+                if (!this.progressBar) return;
+                const progress = ((this.currentSlide + 1) / this.slides.length) * 100;
+                this.progressBar.style.width = progress + '%';
+            }
+
+            /* ----- Navigation Dots ----- */
+            setupNavDots() {
+                this.navDotsContainer = document.getElementById('navDots');
+                if (!this.navDotsContainer) return;
+
+                /* Clear existing dots to prevent duplicates */
+                this.navDotsContainer.innerHTML = '';
+
+                this.slides.forEach((_, i) => {
+                    const dot = document.createElement('button');
+                    dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+                    dot.setAttribute('aria-label', `Go to slide ${i + 1}`);
+                    dot.addEventListener('click', () => this.goToSlide(i));
+                    this.navDotsContainer.appendChild(dot);
+                });
+            }
+
+            updateNavDots() {
+                const dots = document.querySelectorAll('.nav-dot');
+                dots.forEach((dot, i) => {
+                    dot.classList.toggle('active', i === this.currentSlide);
+                });
+            }
+        }
+
+        /* Initialize presentation when DOM is ready */
+        document.addEventListener('DOMContentLoaded', () => {
+            new SlidePresentation();
+        });
+    </script>
+</body>
+</html>
